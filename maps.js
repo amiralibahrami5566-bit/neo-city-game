@@ -43,3 +43,10 @@ export function createMap(scene,id='basin'){
  for(let i=0;i<24;i++){const x=Math.sin(i*12.3)*42,z=Math.cos(i*8.1)*42;cylinder(group,rock,x,.22,z,.2,.4,.45,6)}
  scene.add(group);return group;
 }
+export const MAP_INFO={
+ basin:{name:'DUST BASIN',identity:'Open quarry basin',routes:['North ridge loop','Central service yard','South marker lane'],landmarks:['Twin survey pylons','Broken loading wall','Ridge overlook'],secret:'A narrow service gap behind the western loading wall.'},
+ rustworks:{name:'RUSTWORKS',identity:'Abandoned processing complex',routes:['West machine lane','Central pipe corridor','East service lane'],landmarks:['Overhead pipe gantry','Twin processing halls','Valve court'],secret:'A covered passage behind the eastern processing hall.'},
+ dryriver:{name:'DRY RIVER',identity:'Eroded canyon crossing',routes:['Upper west bank','Bridge crossing','Lower east channel'],landmarks:['Stone bridge','Canyon bends','Old channel markers'],secret:'A sheltered alcove beneath the northern bridge approach.'},
+ saltflats:{name:'SALT FLATS',identity:'Open survey plain',routes:['West marker line','Central salt grid','East station loop'],landmarks:['Survey stations','Salt ridges','Signal pylons'],secret:'A shallow depression behind the far survey station.'},
+ nightport:{name:'NIGHT PORT',identity:'After-dark cargo terminal',routes:['West container lane','Central glass depot','East light towers'],landmarks:['Twin light towers','Glass depot','Container corridors'],secret:'A quiet service aisle behind the central depot.'}
+};
