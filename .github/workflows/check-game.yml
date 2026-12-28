@@ -44,6 +44,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           html = Path("index.html").read_text()
           if len(html) < 30000 or "The full script is too long for this message" in html or "PLACEHOLDER_TOO_LARGE" in html:
               raise SystemExit("index.html is not the complete playable game")
