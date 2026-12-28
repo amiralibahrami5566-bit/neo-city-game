@@ -60,6 +60,14 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/dustyard_test
         run: node test.js
+      - name: Install Chromium for LAN WebRTC test
+        working-directory: multiplayer
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify two-peer WebRTC LAN data channel
+        working-directory: multiplayer
+        run: node lan-browser-test.js
       - name: Check required game systems are present
         run: |
           python3 - <<'PY'
