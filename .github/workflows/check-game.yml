@@ -43,7 +43,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text()
-          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "retreat", "map-description"]
+          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "retreat", "map-description", "exportProfileBackup", "dust-yard-profile-backup.json", "profileFile"]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing game systems: " + ", ".join(missing))
