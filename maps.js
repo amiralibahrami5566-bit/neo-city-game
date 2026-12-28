@@ -1,33 +1,62 @@
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import * as THREE from './vendor/three.module.js';
 
-const loader = new THREE.TextureLoader();
-const texCache = {};
-
-function loadTex(path, srgb = true) {
-  if (texCache[path]) return texCache[path];
-  const t = loader.load(path);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.LinearSRGBColorSpace;
-  t.anisotropy = 4;
-  texCache[path] = t;
-  return t;
+// Deterministic canvas-generated surface maps keep every environment usable
+// offline and avoid depending on remote texture CDNs.
+const textureCache = new Map();
+function makeSurfaceTexture(kind) {
+  if (textureCache.has(kind)) return textureCache.get(kind);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const palettes = {
+    sand: ['#9d8967','#b29b73','#887858'],
+    concrete: ['#77756d','#918d82','#66645e'],
+    rust: ['#70452e','#a35e36','#4f3930'],
+    steel: ['#59666a','#78878a','#39464b']
+  };
+  const colors = palettes[kind] || palettes.concrete;
+  ctx.fillStyle = colors[0]; ctx.fillRect(0,0,128,128);
+  let seed = ({sand:17,concrete:31,rust:47,steel:61}[kind] || 73);
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i=0;i<2400;i++) {
+    ctx.globalAlpha = .08 + rand()*.22;
+    ctx.fillStyle = colors[Math.floor(rand()*colors.length)];
+    const x=rand()*128,y=rand()*128,s=.5+rand()*2.5;
+    ctx.fillRect(x,y,s,s);
+  }
+  ctx.globalAlpha = .2;
+  if (kind === 'steel') {
+    for(let y=8;y<128;y+=24){ctx.fillStyle='#c2d0d0';ctx.fillRect(0,y,128,1);ctx.fillStyle='#172327';ctx.fillRect(0,y+2,128,1);}
+    for(let x=10;x<128;x+=32)for(let y=10;y<128;y+=32){ctx.fillStyle='#d5dddd';ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();}
+  } else if (kind === 'concrete') {
+    ctx.strokeStyle='#393a37';ctx.lineWidth=1;
+    for(let i=0;i<12;i++){const x=rand()*128,y=rand()*128;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*18-9,y+rand()*18-9);ctx.stroke();}
+  } else if (kind === 'rust') {
+    ctx.strokeStyle='#d08a50';ctx.lineWidth=2;
+    for(let i=0;i<18;i++){const x=rand()*128,y=rand()*128;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*12,y+rand()*5);ctx.stroke();}
+  } else {
+    for(let i=0;i<35;i++){ctx.fillStyle='#d8c49b';ctx.fillRect(rand()*128,rand()*128,1,1);}
+  }
+  ctx.globalAlpha=1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  textureCache.set(kind, texture);
+  return texture;
 }
-
 function matFromTextures(diffPath, norPath, roughPath, opts = {}) {
-  const mat = new THREE.MeshStandardMaterial({
-    map: loadTex(diffPath, true),
-    normalMap: loadTex(norPath, false),
-    roughnessMap: loadTex(roughPath, false),
+  const kind = diffPath.includes('dense_sand') ? 'sand' :
+    diffPath.includes('concrete') ? 'concrete' :
+    diffPath.includes('rust') ? 'rust' : 'steel';
+  const map = makeSurfaceTexture(kind);
+  if (opts.repeat) map.repeat.set(opts.repeat, opts.repeat);
+  return new THREE.MeshStandardMaterial({
+    map,
     metalness: opts.metalness ?? 0.05,
     roughness: opts.roughness ?? 0.85,
-    color: opts.color ?? 0xffffff,
+    color: opts.color ?? 0xffffff
   });
-  if (opts.repeat) {
-    mat.map.repeat.set(opts.repeat, opts.repeat);
-    mat.normalMap.repeat.set(opts.repeat, opts.repeat);
-    mat.roughnessMap.repeat.set(opts.repeat, opts.repeat);
-  }
-  return mat;
 }
 
 let materials = null;
@@ -57,6 +86,38 @@ function addAntenna(group,mats,x,y,z,height=6){cylinder(group,mats.steel,x,y+hei
 function addRailing(group,mats,x,y,z,length=6,rotY=0){const g=new THREE.Group();for(let i=0;i<=4;i++){const px=-length/2+(i*length/4);const post=new THREE.Mesh(new THREE.BoxGeometry(0.08,1.1,0.08),mats.steel);post.position.set(px,0.55,0);g.add(post);}const rail=new THREE.Mesh(new THREE.BoxGeometry(length,0.06,0.06),mats.steel);rail.position.y=1.05;g.add(rail);const mid=new THREE.Mesh(new THREE.BoxGeometry(length,0.05,0.05),mats.rust);mid.position.y=0.55;g.add(mid);g.position.set(x,y,z);g.rotation.y=rotY;group.add(g);}
 
 function scatter(group,mats,count,range,seed=1){let s=seed;const rand=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};for(let i=0;i<count;i++){const x=(rand()-0.5)*range,z=(rand()-0.5)*range;if(Math.abs(x)<7&&z>-2&&z<14)continue;const w=1.5+rand()*4,h=1+rand()*3.5,d=1.5+rand()*4;block(group,mats[i%mats.length],x,h/2,z,w,h,d);}}
+
+
+function addAmbientDust(group, id) {
+  const count = 88;
+  let seed = ({basin:11,rustworks:23,dryriver:37,saltflats:49,nightport:67}[id] || 11);
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const positions = new Float32Array(count * 3);
+  const drift = new Float32Array(count);
+  for (let i=0;i<count;i++) {
+    positions[i*3]=(rand()-.5)*88;
+    positions[i*3+1]=.25+rand()*7;
+    positions[i*3+2]=(rand()-.5)*88;
+    drift[i]=.15+rand()*.45;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+  const color = MAP_INFO[id]?.dust ?? 0xc9ad7a;
+  const points = new THREE.Points(geometry,new THREE.PointsMaterial({color,size:.12,transparent:true,opacity:.32,depthWrite:false,sizeAttenuation:true}));
+  group.add(points);
+  group.userData.update = (dt,t) => {
+    const p=geometry.attributes.position;
+    for(let i=0;i<count;i++){
+      p.array[i*3] += Math.sin(t*.25+i)*dt*drift[i]*.35;
+      p.array[i*3+1] += dt*drift[i];
+      p.array[i*3+2] += Math.cos(t*.18+i*.7)*dt*drift[i]*.2;
+      if(p.array[i*3+1]>8){p.array[i*3+1]=.2;p.array[i*3]=(rand()-.5)*88;p.array[i*3+2]=(rand()-.5)*88;}
+    }
+    p.needsUpdate=true;
+    points.rotation.y=Math.sin(t*.08)*.025;
+  };
+  return points;
+}
 
 export function createMap(scene,id='basin'){
   const mats=getMaterials();
@@ -106,14 +167,15 @@ export function createMap(scene,id='basin'){
   for(const x of [-44,44])block(group,mats.dark,x,3,0,1.5,6,100);
   for(let i=0;i<24;i++){const x=Math.sin(i*12.3)*42,z=Math.cos(i*8.1)*42;cylinder(group,mats.rock,x,0.22,z,0.2,0.4,0.45,6);}
 
+  addAmbientDust(group,id);
   scene.add(group);
   return group;
 }
 
 export const MAP_INFO = {
-  basin:{name:'DUST BASIN',description:'Open quarry bowl · central service yard · perimeter ridges'},
-  rustworks:{name:'RUSTWORKS',description:'Industrial lanes · processing halls · overhead pipe frames'},
-  dryriver:{name:'DRY RIVER',description:'Winding ravine · elevated crossing · dry channel route'},
-  saltflats:{name:'SALT FLATS',description:'Bright salt field · survey stations · long sightlines'},
-  nightport:{name:'NIGHT PORT',description:'Night logistics yard · illuminated towers · container corridors'}
+  basin:{name:'DUST BASIN',description:'Open quarry bowl · central service yard · perimeter ridges',routes:['North ridge loop','Central service yard','South marker lane'],landmarks:['Twin survey pylons','Central service platform','Perimeter ridge markers'],hiddenAreas:['Western service recess','Narrow passage between north ridge formations'],fog:0x9a9a8d,fogNear:38,fogFar:125,dust:0xc9ad7a},
+  rustworks:{name:'RUSTWORKS',description:'Industrial lanes · processing halls · overhead pipe frames',routes:['Pipe gantry walk-through','West processing lane','Southern loading row'],landmarks:['Overhead pipe gantry','Twin processing halls','Rust loading bays'],hiddenAreas:['Covered pocket behind western hall','Passage beneath the pipe frame'],fog:0x77766f,fogNear:30,fogFar:105,dust:0xb47750},
+  dryriver:{name:'DRY RIVER',description:'Winding ravine · elevated crossing · dry channel route',routes:['Dry channel floor','East ravine edge','Raised central crossing'],landmarks:['Stone bridge','Ravine rock walls','Old channel markers'],hiddenAreas:['Eastern ravine alcove','Recess beneath the raised crossing'],fog:0x9a927f,fogNear:28,fogFar:100,dust:0xc7b18b},
+  saltflats:{name:'SALT FLATS',description:'Bright salt field · survey stations · long sightlines',routes:['Western salt line','Central survey route','Eastern perimeter loop'],landmarks:['Survey stations','Salt-crust strips','Perimeter markers'],hiddenAreas:['Shelter behind northern survey station','Pocket between salt ridges'],fog:0xb2b1a4,fogNear:55,fogFar:165,dust:0xe4dfca},
+  nightport:{name:'NIGHT PORT',description:'Night logistics yard · illuminated towers · container corridors',routes:['Container corridor','Central lamp route','Outer dock loop'],landmarks:['Twin light towers','Container stacks','Central logistics platform'],hiddenAreas:['Nook behind eastern container row','Service gap beside western tower'],fog:0x252c34,fogNear:22,fogFar:95,dust:0x8ba9ad}
 };
