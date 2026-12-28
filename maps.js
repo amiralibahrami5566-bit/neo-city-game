@@ -64,10 +64,10 @@ let materials = null;
 function getMaterials() {
   if (materials) return materials;
   materials = {
-    sand: matFromTextures('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dense_sand/dense_sand_diff_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dense_sand/dense_sand_nor_gl_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dense_sand/dense_sand_rough_1k.jpg',{repeat:12,metalness:0.02,roughness:0.9}),
-    concrete: matFromTextures('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_diff_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_nor_gl_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg',{repeat:4,metalness:0.05,roughness:0.75}),
-    rust: matFromTextures('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_diff_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_nor_gl_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rust_coarse_01/rust_coarse_01_rough_1k.jpg',{repeat:3,metalness:0.35,roughness:0.7}),
-    steel: matFromTextures('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_diff_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_nor_gl_1k.jpg','https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/metal_plate/metal_plate_rough_1k.jpg',{repeat:2,metalness:0.75,roughness:0.35}),
+    sand: matFromTextures('surface:dense_sand','','',{repeat:12,metalness:0.02,roughness:0.9}),
+    concrete: matFromTextures('surface:concrete','','',{repeat:4,metalness:0.05,roughness:0.75}),
+    rust: matFromTextures('surface:rust','','',{repeat:3,metalness:0.35,roughness:0.7}),
+    steel: matFromTextures('surface:steel','','',{repeat:2,metalness:0.75,roughness:0.35}),
     dark: new THREE.MeshStandardMaterial({color:0x2a2e2c,roughness:0.85,metalness:0.2}),
     rock: new THREE.MeshStandardMaterial({color:0x6b6558,roughness:0.92,metalness:0.05}),
     glass: new THREE.MeshStandardMaterial({color:0x547579,roughness:0.25,metalness:0.15,transparent:true,opacity:0.7}),
@@ -88,7 +88,27 @@ function addRailing(group,mats,x,y,z,length=6,rotY=0){const g=new THREE.Group();
 function scatter(group,mats,count,range,seed=1){let s=seed;const rand=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};for(let i=0;i<count;i++){const x=(rand()-0.5)*range,z=(rand()-0.5)*range;if(Math.abs(x)<7&&z>-2&&z<14)continue;const w=1.5+rand()*4,h=1+rand()*3.5,d=1.5+rand()*4;block(group,mats[i%mats.length],x,h/2,z,w,h,d);}}
 
 
+
+function addRotatingBeacon(group,x,z,color=0x70e8cf,height=3) {
+  const pole=mesh(new THREE.CylinderGeometry(.055,.075,height,8),new THREE.MeshStandardMaterial({color:0x566268,metalness:.65,roughness:.4}),x,height/2,z,group);
+  const ring=mesh(new THREE.TorusGeometry(.42,.045,8,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}),x,height,z,group);
+  ring.rotation.x=Math.PI/2;
+  const orb=mesh(new THREE.SphereGeometry(.14,12,10),new THREE.MeshBasicMaterial({color}),x,height+.12,z,group);
+  const light=new THREE.PointLight(color,.7,10);light.position.set(x,height+.2,z);group.add(light);
+  if(!group.userData.beacons)group.userData.beacons=[];
+  group.userData.beacons.push({ring,orb,light,phase:x*.17+z*.11});
+}
+
 function addAmbientDust(group, id) {
+
+  const beaconSets = {
+    basin:[[-31,8,0xffc56e,2.6],[29,8,0x71e6ff,2.8]],
+    rustworks:[[-20,5,0xff9a55,3.2],[20,-4,0xffbd63,3.2]],
+    dryriver:[[-30,12,0x7ce0d1,2.7],[11,-18,0xffc56e,2.7]],
+    saltflats:[[-28,22,0xe7e0c8,3],[28,22,0x8dd9e7,3]],
+    nightport:[[-38,0,0xffc56e,4],[38,0,0x71dfff,4]]
+  };
+  for(const [x,z,color,height] of (beaconSets[id]||[]))addRotatingBeacon(group,x,z,color,height);
   const count = 88;
   let seed = ({basin:11,rustworks:23,dryriver:37,saltflats:49,nightport:67}[id] || 11);
   const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -115,6 +135,7 @@ function addAmbientDust(group, id) {
     }
     p.needsUpdate=true;
     points.rotation.y=Math.sin(t*.08)*.025;
+    for(const b of group.userData.beacons||[]){b.ring.rotation.z=t*.8+b.phase;b.orb.scale.setScalar(1+.12*Math.sin(t*3+b.phase));b.light.intensity=.45+.4*(.5+.5*Math.sin(t*2.2+b.phase));}
   };
   return points;
 }
