@@ -106,6 +106,10 @@ async function waitForHealth() {
     const full = await fullPromise;
     assert(full.message === "Room is full", "Room capacity limit failed");
 
+    const endedPromise = nextMessage(guest2, "match_end");
+    host.send(JSON.stringify({ type: "match_end" }));
+    await endedPromise;
+
     const leftPromise2 = nextMessage(host, "peer_left");
     guest2.send(JSON.stringify({ type: "leave_room" }));
     await leftPromise2;
