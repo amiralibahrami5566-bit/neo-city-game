@@ -16,7 +16,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { createMap } from './maps.js';
 const $=s=>document.querySelector(s),root=$('#world'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9a9a8d);scene.fog=new THREE.Fog(0x9a9a8d,35,115);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,220);camera.position.set(0,1.7,9);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,220);camera.position.set(0,1.7,9);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe8e5d7,0x51483b,1.7));const sun=new THREE.DirectionalLight(0xffdfb0,2.1);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 let activeMap=createMap(scene,'basin'),drones=[],pulses=[],effects=[],zones=[],vehicle=null,vehicleOn=false;
@@ -43,7 +43,7 @@ function openMatchmaking(intent){networkIntent=intent;networkPeerReady=false;net
  else if(m.type==='peer_left'){networkPeerReady=false;networkStatus('FRIEND LEFT THE ROOM');if(remoteAvatar){scene.remove(remoteAvatar);remoteAvatar=null}remoteTarget=null}
  else if(m.type==='peer_state'){if(!remoteAvatar)remoteAvatar=makeRemoteAvatar();remoteTarget=m.data;remoteAvatar.visible=true;$('#peerScore').textContent=Number(m.data.score)||0}
  else if(m.type==='error'){networkPeerReady=false;networkStatus(m.message||'CONNECTION ERROR')}
- };signalSocket.onerror=()=>networkStatus('CONNECTION FAILED');signalSocket.onclose=()=>{networkPeerReady=false;networkRoomReady=false;networkStatus('DISCONNECTED')}}
+ };signalSocket.onerror=()=>networkStatus('CONNECTION FAILED');signalSocket.onclose=()=>{networkPeerReady=false;networkRoomReady=false;if(remoteAvatar){scene.remove(remoteAvatar);remoteAvatar=null}remoteTarget=null;networkStatus('DISCONNECTED')}}
 function sendNetworkIntent(){if(networkIntent==='create')sendNetwork({type:'create_room'});else if(networkIntent==='join')sendNetwork({type:'join_room',code:$('#roomCode').value.trim().toUpperCase()})}
 $('#multiplayerBtn').onclick=()=>openMatchmaking('create');
 $('#createRoom').onclick=()=>openMatchmaking('create');
