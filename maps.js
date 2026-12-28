@@ -1,76 +1,47 @@
 import * as THREE from './vendor/three.module.js';
 
-// Deterministic canvas-generated surface maps keep every environment usable
-// offline and avoid depending on remote texture CDNs.
-const textureCache = new Map();
-function makeSurfaceTexture(kind) {
-  if (textureCache.has(kind)) return textureCache.get(kind);
+// Locally generated map materials: no external texture/CDN requests are needed.
+function makeSurfaceTexture(base, seed, repeat = 1) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
+  canvas.width = canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  const palettes = {
-    sand: ['#9d8967','#b29b73','#887858'],
-    concrete: ['#77756d','#918d82','#66645e'],
-    rust: ['#70452e','#a35e36','#4f3930'],
-    steel: ['#59666a','#78878a','#39464b']
-  };
-  const colors = palettes[kind] || palettes.concrete;
-  ctx.fillStyle = colors[0]; ctx.fillRect(0,0,128,128);
-  let seed = ({sand:17,concrete:31,rust:47,steel:61}[kind] || 73);
-  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-  for (let i=0;i<2400;i++) {
-    ctx.globalAlpha = .08 + rand()*.22;
-    ctx.fillStyle = colors[Math.floor(rand()*colors.length)];
-    const x=rand()*128,y=rand()*128,s=.5+rand()*2.5;
-    ctx.fillRect(x,y,s,s);
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, 256, 256);
+  let s = seed >>> 0;
+  const rand = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  for (let i = 0; i < 2600; i++) {
+    ctx.globalAlpha = 0.035 + rand() * 0.11;
+    ctx.fillStyle = rand() > 0.5 ? '#ffffff' : '#111111';
+    const size = 1 + rand() * 5;
+    ctx.fillRect(rand() * 256, rand() * 256, size, size);
   }
-  ctx.globalAlpha = .2;
-  if (kind === 'steel') {
-    for(let y=8;y<128;y+=24){ctx.fillStyle='#c2d0d0';ctx.fillRect(0,y,128,1);ctx.fillStyle='#172327';ctx.fillRect(0,y+2,128,1);}
-    for(let x=10;x<128;x+=32)for(let y=10;y<128;y+=32){ctx.fillStyle='#d5dddd';ctx.beginPath();ctx.arc(x,y,1.5,0,Math.PI*2);ctx.fill();}
-  } else if (kind === 'concrete') {
-    ctx.strokeStyle='#393a37';ctx.lineWidth=1;
-    for(let i=0;i<12;i++){const x=rand()*128,y=rand()*128;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*18-9,y+rand()*18-9);ctx.stroke();}
-  } else if (kind === 'rust') {
-    ctx.strokeStyle='#d08a50';ctx.lineWidth=2;
-    for(let i=0;i<18;i++){const x=rand()*128,y=rand()*128;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*12,y+rand()*5);ctx.stroke();}
-  } else {
-    for(let i=0;i<35;i++){ctx.fillStyle='#d8c49b';ctx.fillRect(rand()*128,rand()*128,1,1);}
+  ctx.globalAlpha = 0.12;
+  for (let i = 0; i < 90; i++) {
+    ctx.strokeStyle = rand() > 0.5 ? '#ffffff' : '#161616';
+    ctx.lineWidth = 1 + rand() * 2;
+    ctx.beginPath();
+    const x = rand() * 256, y = rand() * 256;
+    ctx.moveTo(x, y); ctx.lineTo(x + (rand() - .5) * 34, y + (rand() - .5) * 34); ctx.stroke();
   }
-  ctx.globalAlpha=1;
+  ctx.globalAlpha = 1;
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.repeat.set(repeat, repeat);
   texture.anisotropy = 4;
-  textureCache.set(kind, texture);
   return texture;
 }
-function matFromTextures(diffPath, norPath, roughPath, opts = {}) {
-  const kind = diffPath.includes('dense_sand') ? 'sand' :
-    diffPath.includes('concrete') ? 'concrete' :
-    diffPath.includes('rust') ? 'rust' : 'steel';
-  const map = makeSurfaceTexture(kind);
-  if (opts.repeat) map.repeat.set(opts.repeat, opts.repeat);
-  return new THREE.MeshStandardMaterial({
-    map,
-    metalness: opts.metalness ?? 0.05,
-    roughness: opts.roughness ?? 0.85,
-    color: opts.color ?? 0xffffff
-  });
-}
-
 let materials = null;
-
 function getMaterials() {
   if (materials) return materials;
   materials = {
-    sand: matFromTextures('surface:dense_sand','','',{repeat:12,metalness:0.02,roughness:0.9}),
-    concrete: matFromTextures('surface:concrete','','',{repeat:4,metalness:0.05,roughness:0.75}),
-    rust: matFromTextures('surface:rust','','',{repeat:3,metalness:0.35,roughness:0.7}),
-    steel: matFromTextures('surface:steel','','',{repeat:2,metalness:0.75,roughness:0.35}),
-    dark: new THREE.MeshStandardMaterial({color:0x2a2e2c,roughness:0.85,metalness:0.2}),
-    rock: new THREE.MeshStandardMaterial({color:0x6b6558,roughness:0.92,metalness:0.05}),
-    glass: new THREE.MeshStandardMaterial({color:0x547579,roughness:0.25,metalness:0.15,transparent:true,opacity:0.7}),
+    sand: new THREE.MeshStandardMaterial({map:makeSurfaceTexture('#9a886a',11,12),color:0xffffff,roughness:.96,metalness:.01}),
+    concrete: new THREE.MeshStandardMaterial({map:makeSurfaceTexture('#77766f',22,4),color:0xffffff,roughness:.88,metalness:.04}),
+    rust: new THREE.MeshStandardMaterial({map:makeSurfaceTexture('#874d32',33,3),color:0xffffff,roughness:.76,metalness:.28}),
+    steel: new THREE.MeshStandardMaterial({map:makeSurfaceTexture('#68777b',44,2),color:0xffffff,roughness:.4,metalness:.72}),
+    dark: new THREE.MeshStandardMaterial({color:0x2a2e2c,roughness:.85,metalness:.2}),
+    rock: new THREE.MeshStandardMaterial({color:0x6b6558,roughness:.92,metalness:.05}),
+    glass: new THREE.MeshStandardMaterial({color:0x547579,roughness:.25,metalness:.15,transparent:true,opacity:.7})
   };
   return materials;
 }
@@ -189,6 +160,31 @@ export function createMap(scene,id='basin'){
   for(let i=0;i<24;i++){const x=Math.sin(i*12.3)*42,z=Math.cos(i*8.1)*42;cylinder(group,mats.rock,x,0.22,z,0.2,0.4,0.45,6);}
 
   addAmbientDust(group,id);
+  // Ambient dust motes with a small deterministic particle budget for phones.
+  const info = MAP_INFO[id] || MAP_INFO.basin;
+  const count = 150;
+  const positions = new Float32Array(count * 3);
+  let seed = id.length * 971 + 17;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < count; i++) {
+    positions[i*3] = (rand() - .5) * 105;
+    positions[i*3+1] = .25 + rand() * 9;
+    positions[i*3+2] = (rand() - .5) * 105;
+  }
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({color:info.dust,size:.11,transparent:true,opacity:.24,depthWrite:false,sizeAttenuation:true}));
+  group.add(dust);
+  group.userData.update = (dt, time) => {
+    dust.rotation.y = Math.sin(time * .08) * .035;
+    const a = dustGeometry.attributes.position;
+    for (let i = 0; i < count; i++) {
+      a.array[i*3+1] += dt * (.12 + (i % 5) * .035);
+      a.array[i*3] += Math.sin(time * .35 + i) * dt * .035;
+      if (a.array[i*3+1] > 10) a.array[i*3+1] = .2;
+    }
+    a.needsUpdate = true;
+  };
   scene.add(group);
   return group;
 }
