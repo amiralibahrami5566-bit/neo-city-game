@@ -32,7 +32,7 @@ function clearZones(){zones.forEach(z=>scene.remove(z));zones=[]}
 function setupZones(){clearZones();for(const [x,z] of [[-18,-18],[18,-22],[0,20]]){const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.12,8,40),new THREE.MeshBasicMaterial({color:0x63d6c1}));ring.rotation.x=Math.PI/2;ring.position.set(x,.16,z);ring.userData.counted=false;scene.add(ring);zones.push(ring)}toast('ZONE SCAN: VISIT ALL 3 MARKED AREAS')}
 const state={started:false,paused:false,score:0,ammo:24,ammoMax:24,reloadTimer:0,shield:100,lastDamage:0,credits:Number(localStorage.dyCredits||0),time:0,mode:'practice',scannerMode:'sweep',lastShot:0,combo:0,lastTag:0,zoneCount:0,vehicleChoice:'buggy',toastUntil:0,toast:''};
 let saved={};try{saved=JSON.parse(localStorage.dyProfile||'{}')||{}}catch(e){saved={}};
-const SIGNAL_URL='wss://dust-yard-matchmaking.onrender.com/ws';
+const SIGNAL_URL='wss://dust-yard-matchmaking-v2.onrender.com/ws';
 let signalSocket=null,networkIntent='',networkRole='',networkRoomReady=false,networkPeerReady=false,lastNetworkSend=0,remoteAvatar=null,remoteTarget=null,lanPeerReady=false;
 function acceptPeerState(data){if(!remoteAvatar)remoteAvatar=makeRemoteAvatar();remoteTarget=data;remoteAvatar.visible=true;$('#peerScore').textContent=Number(data.score)||0;$('#peerHud').classList.remove('hidden')};
 setLanCallbacks(acceptPeerState,status=>{$('#lanStatus').textContent=status;lanPeerReady=status==='LAN CONNECTED';if(lanPeerReady)$('#peerHud').classList.remove('hidden');else if(!networkPeerReady)$('#peerHud').classList.add('hidden')});
