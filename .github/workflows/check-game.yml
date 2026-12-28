@@ -1,0 +1,49 @@
+name: DUST YARD checks
+on:
+  push:
+    paths:
+      - "index.html"
+      - "maps.js"
+      - "multiplayer/**"
+      - ".github/workflows/check-game.yml"
+  workflow_dispatch:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check browser module syntax
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text()
+          match = re.search(r'<script type="module">([\\s\\S]*?)</script>', html)
+          if not match:
+              raise SystemExit("No browser module found")
+          Path("/tmp/game.mjs").write_text(match.group(1))
+          PY
+          node --check /tmp/game.mjs
+      - name: Check map and multiplayer server syntax
+        run: |
+          cp maps.js /tmp/maps.mjs
+          node --check /tmp/maps.mjs
+          node --check multiplayer/server.js
+      - name: Check required game systems are present
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text()
+          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords"]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing game systems: " + ", ".join(missing))
+          maps = Path("maps.js").read_text()
+          for item in ["basin", "rustworks", "dryriver", "saltflats", "nightport"]:
+              if "id==='" + item + "'" not in maps:
+                  raise SystemExit("Missing map: " + item)
+          print("Required systems and five maps found.")
+          PY
