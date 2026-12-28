@@ -32,6 +32,8 @@ jobs:
           cp maps.js /tmp/maps.mjs
           node --check /tmp/maps.mjs
           node --check multiplayer/server.js
+          cp multiplayer/lan.js /tmp/lan.mjs
+          node --check /tmp/lan.mjs
       - name: Install multiplayer test dependency
         working-directory: multiplayer
         run: npm install --no-audit --no-fund
@@ -43,7 +45,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text()
-          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "retreat", "map-description", "exportProfileBackup", "dust-yard-profile-backup.json", "profileFile"]
+          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "retreat", "map-description", "exportProfileBackup", "dust-yard-profile-backup.json", "profileFile", "createLanOffer", "acceptLanOffer", "sendLanState", "lanPanel", "HOTSPOT / LAN", "cloudSaveProfile", "cloudLoadProfile"]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing game systems: " + ", ".join(missing))
@@ -55,5 +57,9 @@ jobs:
           for item in ["MAP_INFO", "Twin survey pylons", "Overhead pipe gantry", "Stone bridge", "Survey stations", "Twin light towers"]:
               if item not in maps:
                   raise SystemExit("Missing map design metadata: " + item)
-          print("Required systems, five maps, map metadata and drone AI found.")
+          lan = Path("multiplayer/lan.js").read_text()
+          for item in ["RTCPeerConnection", "iceServers: []", "createLanOffer", "acceptLanOffer", "acceptLanAnswer"]:
+              if item not in lan:
+                  raise SystemExit("Missing LAN capability: " + item)
+          print("Required systems, maps, drone AI and LAN module found.")
           PY
