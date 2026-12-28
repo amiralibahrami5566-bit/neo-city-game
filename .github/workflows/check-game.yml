@@ -32,6 +32,12 @@ jobs:
           cp maps.js /tmp/maps.mjs
           node --check /tmp/maps.mjs
           node --check multiplayer/server.js
+      - name: Install multiplayer test dependency
+        working-directory: multiplayer
+        run: npm install --no-audit --no-fund
+      - name: Run multiplayer integration test
+        working-directory: multiplayer
+        run: node test.js
       - name: Check required game systems are present
         run: |
           python3 - <<'PY'
