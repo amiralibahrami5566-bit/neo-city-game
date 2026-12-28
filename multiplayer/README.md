@@ -15,7 +15,7 @@ This directory contains the lightweight WebSocket room service used by the brows
 - `state` relays validated player position, heading, vehicle state, score, map, mode, elapsed time and zone progress. The most recent state is sent to a late-joining second player.
 - `leave_room` exits the room.
 
-Rooms are held in memory and disappear when the service restarts or sleeps. This is an early prototype: it does not yet provide accounts, matchmaking queues, anti-cheat validation, persistent match history, or authoritative simulation. The game client needs internet access to reach this signaling/relay service.
+Rooms are held in memory and disappear when the service restarts or sleeps. Host-controlled map/mode session start is synchronized to the guest. The service relays sanitized movement, score display, shield, vehicle, animation and objective progress. Rooms remain in memory and this is still a two-player relay prototype, not an authoritative anti-cheat simulation. Online play requires internet.
 
 ## Design and AI update
 
@@ -25,11 +25,17 @@ Rooms are held in memory and disappear when the service restarts or sleeps. This
 
 ## Local hotspot / Wi-Fi mode
 
-The game now includes direct WebRTC data-channel pairing with no STUN server. Both phones must already have the game page loaded and be on the same hotspot or Wi-Fi. Pairing is manual: one phone creates an invitation, the other creates a reply, and the host applies it. This avoids the internet signaling server, but iOS Safari and router isolation behavior still require a real two-phone test.
+The game now includes direct WebRTC data-channel pairing with no STUN server. Both phones must already have the game page loaded and be on the same hotspot or Wi-Fi. Pairing is manual: one phone creates an invitation, the other creates a reply, and the host applies it. Host-selected map/mode is sent over the data channel after connection. This avoids the internet signaling server, but iOS Safari, hotspot isolation and real two-phone connectivity still require physical testing.
 
 ## Cloud profile storage
 
-The server exposes `GET/PUT /api/profile` using a 256-bit client-generated profile key; only its SHA-256 hash is stored. The API is intentionally disabled until `DATABASE_URL` points to persistent Postgres. Never use a free Render Postgres database as permanent storage: Render states that free databases expire after 30 days. No paid database was created or billing enabled in this change.
+The server exposes `GET/PUT /api/profile` using a 256-bit client-generated profile key; only its SHA-256 hash is stored. The API remains disabled until `DATABASE_URL` points to persistent Postgres. Add a pooled Neon Postgres URL to the Render service environment to enable it; do not paste database secrets into chat. A persistent database has not yet been connected.
+
+## Offline support
+
+- Three.js r160 is bundled locally in `vendor/three.module.js`.
+- Map surfaces are generated locally with canvas textures; no Poly Haven texture download is required at runtime.
+- `sw.js` precaches the HTML, map module, LAN module, local Three.js bundle and manifest. The game must be opened online once so the service worker can install and cache these files; subsequent launches can work offline from the same browser origin. Online matchmaking and cloud profile sync still need internet.
 
 ## Remaining limitations
 
