@@ -232,3 +232,46 @@ export function createMap(scene, id = 'basin') {
   scene.add(group);
   return group;
 }
+
+
+/**
+ * Player-facing map guide. Hidden areas are exploration hints, not separate
+ * gameplay triggers; they describe tucked-away routes and sightline pockets.
+ */
+export const MAP_INFO = {
+  basin: {
+    name: 'DUST BASIN',
+    description: 'Open quarry bowl · central service yard · perimeter ridges',
+    routes: ['North ridge loop', 'Central yard crossing', 'South service lane'],
+    landmarks: ['Twin survey pylons', 'Central service platform', 'Perimeter ridge markers'],
+    hiddenAreas: ['Shallow service recess behind the western yard blocks', 'Narrow gap between the north ridge formations']
+  },
+  rustworks: {
+    name: 'RUSTWORKS',
+    description: 'Industrial lanes · processing halls · overhead pipe frames',
+    routes: ['Pipe gantry walk-through', 'West processing lane', 'Southern loading row'],
+    landmarks: ['Overhead pipe gantry', 'Twin processing halls', 'Rust loading bays'],
+    hiddenAreas: ['Covered pocket behind the western processing hall', 'Short passage beneath the overhead pipe frame']
+  },
+  dryriver: {
+    name: 'DRY RIVER',
+    description: 'Winding ravine · elevated crossing · dry channel route',
+    routes: ['Dry channel floor', 'East ravine edge', 'Raised central crossing'],
+    landmarks: ['Stone bridge', 'Ravine rock walls', 'Old channel marker line'],
+    hiddenAreas: ['Shallow alcove along the eastern ravine wall', 'Recess beneath the raised crossing']
+  },
+  saltflats: {
+    name: 'SALT FLATS',
+    description: 'Bright salt field · survey stations · long sightlines',
+    routes: ['Western salt line', 'Central survey route', 'Eastern perimeter loop'],
+    landmarks: ['Survey stations', 'Salt-crust strips', 'Perimeter marker line'],
+    hiddenAreas: ['Low shelter behind the northern survey station', 'Quiet pocket between the salt ridges']
+  },
+  nightport: {
+    name: 'NIGHT PORT',
+    description: 'Night logistics yard · illuminated towers · container corridors',
+    routes: ['Container corridor', 'Central lamp route', 'Outer dock loop'],
+    landmarks: ['Twin light towers', 'Container stacks', 'Central logistics platform'],
+    hiddenAreas: ['Shadowed nook behind the eastern container row', 'Narrow service gap beside the western tower']
+  }
+};
