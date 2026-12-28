@@ -69,6 +69,8 @@ async function waitForHealth() {
     guest.send(JSON.stringify({ type: "leave_room" }));
     await leftPromise;
 
+    host.send(JSON.stringify({ type: "state", data: { x: -4, z: 8, yaw: 0.5, vehicle: false, score: 9, map: "nightport", mode: "zone", time: 37, zoneCount: 2 } }));
+    await new Promise(resolve => setTimeout(resolve, 80));
     const lateGuest = await connect(); sockets.push(lateGuest);
     const lateJoinedPromise = nextMessage(host, "peer_joined");
     const lateStatePromise = nextMessage(lateGuest, "peer_state");
