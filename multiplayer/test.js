@@ -43,9 +43,30 @@ async function waitForHealth() {
     server = spawn(process.execPath, ["server.js"], { cwd: __dirname, env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
     const health = await waitForHealth();
     assert(health.ok === true, "Health endpoint did not report ok");
-    assert(health.profileStorage === false, "CI should not silently assume a production profile database exists");
-    const profileResponse = await fetch(BASE + "/api/profile", { headers: { "x-profile-key": "a".repeat(64) } });
-    assert(profileResponse.status === 503, "Profile API must clearly report when persistent storage is not configured");
+    const profileKey = "a".repeat(64);
+    if (process.env.DATABASE_URL) {
+      let ready = health.profileStorage;
+      for (let i = 0; i < 50 && !ready; i++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        ready = (await (await fetch(BASE + "/healthz")).json()).profileStorage;
+      }
+      assert(ready === true, "Configured PostgreSQL profile storage did not become ready");
+      const save = await fetch(BASE + "/api/profile", {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-profile-key": profileKey },
+        body: JSON.stringify({ credits: 321, profile: { best: 900, total: 1400, games: 12, skin: "copper", owned: ["default", "copper"], achievements: ["first-scan"], lastScore: 90, lastMode: "zone", lastTime: 123 } })
+      });
+      assert(save.status === 200 && (await save.json()).ok === true, "Cloud profile save failed");
+      const load = await fetch(BASE + "/api/profile", { headers: { "x-profile-key": profileKey } });
+      const restored = await load.json();
+      assert(load.status === 200 && restored.profile?.credits === 321 && restored.profile?.profile?.best === 900 && restored.profile?.profile?.skin === "copper", "Cloud profile round-trip failed");
+      const invalid = await fetch(BASE + "/api/profile", { headers: { "x-profile-key": "bad" } });
+      assert(invalid.status === 400, "Invalid profile keys must be rejected");
+    } else {
+      assert(health.profileStorage === false, "No DATABASE_URL should report profile storage as unavailable");
+      const profileResponse = await fetch(BASE + "/api/profile", { headers: { "x-profile-key": profileKey } });
+      assert(profileResponse.status === 503, "Profile API must clearly report when persistent storage is not configured");
+    }
 
     const host = await connect(); sockets.push(host);
     const createdPromise = nextMessage(host, "room_created");
