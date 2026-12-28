@@ -60,10 +60,19 @@ async function waitForHealth() {
     const [hostJoined, guestJoined] = await Promise.all([hostJoinedPromise, guestJoinedPromise]);
     assert(hostJoined.type === "peer_joined" && guestJoined.code === created.code, "Room join handshake failed");
 
+    const matchStartPromise = nextMessage(guest, "match_start");
+    host.send(JSON.stringify({ type: "match_start", data: { map: "nightport", mode: "zone" } }));
+    const matchStart = await matchStartPromise;
+    assert(matchStart.data.map === "nightport" && matchStart.data.mode === "zone", "Host session configuration was not synchronized");
+    const deniedStartPromise = nextMessage(guest, "error");
+    guest.send(JSON.stringify({ type: "match_start", data: { map: "basin", mode: "practice" } }));
+    const deniedStart = await deniedStartPromise;
+    assert(deniedStart.message.includes("host"), "Guest was incorrectly allowed to control the shared session");
+
     const peerStatePromise = nextMessage(host, "peer_state");
     guest.send(JSON.stringify({ type: "state", data: { x: 12, z: -7, yaw: 1.25, vehicle: true, score: 42, map: "nightport", mode: "zone", time: 31, zoneCount: 2 } }));
     const peerState = await peerStatePromise;
-    assert(peerState.data.x === 12 && peerState.data.z === -7 && peerState.data.score === 42 && peerState.data.map === "nightport" && peerState.data.mode === "zone" && peerState.data.zoneCount === 2, "Expanded player/session state relay failed");
+    assert(peerState.data.x === 12 && peerState.data.z === -7 && peerState.data.score === 42 && peerState.data.map === "nightport" && peerState.data.mode === "zone" && peerState.data.zoneCount === 2 && peerState.data.shield === 100, "Expanded player/session state relay failed");
 
     const leftPromise = nextMessage(host, "peer_left");
     guest.send(JSON.stringify({ type: "leave_room" }));
@@ -75,9 +84,11 @@ async function waitForHealth() {
     const lateJoinedPromise = nextMessage(host, "peer_joined");
     const lateStatePromise = nextMessage(lateGuest, "peer_state");
     const lateRoomPromise = nextMessage(lateGuest, "room_joined");
+    const lateSessionPromise = nextMessage(lateGuest, "match_start");
     lateGuest.send(JSON.stringify({ type: "join_room", code: created.code }));
     await Promise.all([lateJoinedPromise, lateRoomPromise]);
-    const lateJoinState = await lateStatePromise;
+    const [lateJoinState, lateSession] = await Promise.all([lateStatePromise, lateSessionPromise]);
+    assert(lateSession.data.map === "nightport" && lateSession.data.mode === "zone", "Late join did not receive active match configuration");
     assert(lateJoinState.data.map === "nightport" && lateJoinState.data.zoneCount === 2, "Late join did not receive last known session state");
     const lateLeft = nextMessage(host, "peer_left");
     lateGuest.send(JSON.stringify({ type: "leave_room" }));
