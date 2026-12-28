@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DUST YARD | Field Test</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#171914;color:#f4f0e5;font-family:Arial,system-ui}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:15px;left:17px;font-weight:900;letter-spacing:4px;text-shadow:0 2px 8px #000}.brand small{color:#e5a34d;font-size:10px;letter-spacing:2px}
+#stats{position:absolute;bottom:16px;left:16px;background:#10130dcc;border:1px solid #ffffff35;padding:10px 13px;border-radius:8px;font-size:12px;letter-spacing:1px}
+#help{position:absolute;right:15px;top:15px;background:#10130dcc;padding:9px 11px;border-radius:7px;font-size:11px}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#cross:before,#cross:after{content:"";position:absolute;background:white;box-shadow:0 0 4px #000}#cross:before{left:8px;width:2px;height:18px}#cross:after{top:8px;height:2px;width:18px}
+#overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:linear-gradient(130deg,#090b0eeF,#1b1b16eF)}.panel{width:min(440px,90vw);padding:27px;border:1px solid #e5a34d77;border-radius:16px;background:#191c17f2;box-shadow:0 20px 70px #0009}
+.kicker{font-size:10px;letter-spacing:3px;color:#e5a34d;font-weight:bold}h1{font-size:clamp(42px,10vw,62px);line-height:.9;letter-spacing:5px;margin:15px 0}p{color:#c8c9bf;font-size:14px;line-height:1.55}button{border:0;border-radius:8px;background:#e5a34d;color:#18140e;font-weight:900;padding:13px 20px;letter-spacing:1px}
+#mobile{position:fixed;inset:0;z-index:3;pointer-events:none}@media(min-width:800px){#mobile{display:none}}.pad{position:absolute;bottom:25px;width:112px;height:112px;border-radius:50%;border:1px solid #ffffff55;background:#1118;pointer-events:auto;touch-action:none}.pad .knob{position:absolute;width:42px;height:42px;left:34px;top:34px;border-radius:50%;background:#e5a34dcc}#move{left:20px}#look{right:20px}#fire{position:absolute;right:35px;bottom:155px;width:70px;height:70px;border-radius:50%;background:#bd6239e8;color:white;border:2px solid #fff9;pointer-events:auto;touch-action:none}
+#toast{position:absolute;top:61%;left:50%;transform:translateX(-50%);font-size:12px;color:#ffe0a6;text-shadow:0 2px 5px #000}
+</style></head>
+<body>
+<div id="world"></div><div id="hud"><div class="brand">DUST YARD <small> / FIELD TEST 0.1</small></div><div id="help">WASD · SHIFT sprint · MOUSE look · CLICK pulse</div><div id="cross"></div><div id="stats">SHIELD <b id="shield">100</b>　PULSES <b id="ammo">12</b>　TAGS <b id="score">0</b></div><div id="toast"></div></div>
+<div id="mobile"><div class="pad" id="move"><div class="knob"></div></div><div class="pad" id="look"><div class="knob"></div></div><button id="fire">PULSE</button></div>
+<div id="overlay"><div class="panel"><div class="kicker">TACTICAL TRAINING ENVIRONMENT</div><h1>DUST<br>YARD</h1><p>A realistic-style 3D training yard prototype. Explore the abandoned industrial compound and tag moving practice drones using harmless energy pulses.</p><button id="start">ENTER FIELD</button><p style="font-size:11px;margin-bottom:0">Desktop and mobile touch controls · Prototype build</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#world'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9a9a8d);scene.fog=new THREE.Fog(0x9a9a8d,30,105);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);camera.position.set(0,1.7,9);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe8e5d7,0x51483b,1.9));const sun=new THREE.DirectionalLight(0xffdfb0,2.2);sun.position.set(-18,28,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const material=(c,r=.92)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const sand=material(0x8c8069),cement=material(0x62645e),dark=material(0x30332e),rust=material(0xb66b37),steel=material(0x8c928d,.5);
+function block(x,y,z,w,h,d,m){const a=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);a.position.set(x,y,z);a.castShadow=true;a.receiveShadow=true;scene.add(a);return a}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),sand);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+// perimeter walls and industrial yard structures
+block(0,4,-48,100,8,2,dark);block(-49,4,0,2,8,100,dark);block(49,4,0,2,8,100,dark);
+for(let i=0;i<8;i++){let x=-21+i*6;block(x,.7,-12,4.2,1.4,1.2,cement);block(x,1.45,-12,.22,.16,1.25,rust)}
+block(0,3,-27,25,6,1.2,dark);block(-12,1.5,-27,.8,3,1,rust);block(12,1.5,-27,.8,3,1,rust);
+for(let i=0;i<14;i++){const x=-30+Math.random()*60,z=-38+Math.random()*70;if(Math.abs(x)<8&&z>0)continue;block(x,.8+Math.random()*1.5,z,2+Math.random()*4,1.6+Math.random()*3,2+Math.random()*4,i%4===0?dark:cement)}
+for(let i=0;i<9;i++){block(-25+i*6,.5,20,3.8,1,1.1,cement)}
+// lighting fixtures and warning markers
+for(const x of [-18,18]){block(x,4,-5,.35,8,.35,dark);block(x,8,-5,2,.25,.5,rust)}
+const drones=[];for(let i=0;i<7;i++){const g=new THREE.Group(),core=new THREE.Mesh(new THREE.SphereGeometry(.48,18,14),steel),ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.075,8,24),rust);ring.rotation.x=Math.PI/2;core.castShadow=true;g.add(core,ring);const lamp=new THREE.PointLight(0xffa64a,1.1,4);g.add(lamp);g.position.set((Math.random()-.5)*34,1.7+Math.random()*2,-9-Math.random()*30);g.userData={home:g.position.clone(),phase:Math.random()*6,active:true};scene.add(g);drones.push(g)}
+const keys={},touch={x:0,y:0};let yaw=0,pitch=0,started=false,score=0,ammo=12;const pulses=[];
+addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(started&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.002;pitch=Math.max(-1.15,Math.min(1.15,pitch-e.movementY*.002))}});
+function shoot(){if(!started||ammo<=0)return;ammo--;document.querySelector('#ammo').textContent=ammo;const dir=new THREE.Vector3();camera.getWorldDirection(dir);const orb=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:0xffc36c}));orb.position.copy(camera.position).addScaledVector(dir,.8);scene.add(orb);pulses.push({mesh:orb,dir,life:1.6})}
+document.addEventListener('mousedown',e=>{if(e.button===0)shoot()});document.querySelector('#fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot()});
+function pad(id,isLook){const el=document.getElementById(id),knob=el.querySelector('.knob');let on=false;el.addEventListener('pointerdown',e=>{on=true;el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!on)return;const r=el.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);if(isLook){yaw-=e.movementX*.009;pitch=Math.max(-1.1,Math.min(1.1,pitch-e.movementY*.009))}else{touch.x=Math.max(-1,Math.min(1,dx/35));touch.y=Math.max(-1,Math.min(1,dy/35));knob.style.transform='translate('+Math.max(-27,Math.min(27,dx))+'px,'+Math.max(-27,Math.min(27,dy))+'px)'}});const end=()=>{on=false;if(!isLook){touch.x=touch.y=0;knob.style.transform=''}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
+pad('move',false);pad('look',true);
+document.querySelector('#start').onclick=()=>{started=true;document.querySelector('#overlay').style.display='none';renderer.domElement.requestPointerLock?.()};
+const clock=new THREE.Clock();let toastUntil=0;function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(started){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-touch.y,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+touch.x,v=keys.ShiftLeft?10:6;const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*v*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*v*dt;camera.position.x=Math.max(-44,Math.min(44,camera.position.x+dx));camera.position.z=Math.max(-44,Math.min(43,camera.position.z+dz));camera.position.y=1.7;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0)}
+for(const d of drones){if(d.userData.active){d.position.x=d.userData.home.x+Math.sin(t*.75+d.userData.phase)*2.5;d.position.y=d.userData.home.y+Math.sin(t*1.5+d.userData.phase)*.4;d.rotation.y+=dt*.7}}
+for(let i=pulses.length-1;i>=0;i--){const p=pulses[i];p.mesh.position.addScaledVector(p.dir,34*dt);p.life-=dt;let hit=false;for(const d of drones){if(d.userData.active&&p.mesh.position.distanceTo(d.position)<.8){d.userData.active=false;d.visible=false;score++;document.querySelector('#score').textContent=score;document.querySelector('#toast').textContent='PRACTICE DRONE TAGGED';toastUntil=t+1.3;hit=true;break}}if(hit||p.life<=0){scene.remove(p.mesh);pulses.splice(i,1)}}
+if(t>toastUntil)document.querySelector('#toast').textContent='';renderer.render(scene,camera)}
+frame();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
