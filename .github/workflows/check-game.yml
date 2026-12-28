@@ -43,7 +43,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html = Path("index.html").read_text()
-          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach"]
+          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "mode===\'retreat\'", "map-description"]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing game systems: " + ", ".join(missing))
@@ -51,5 +51,9 @@ jobs:
           for item in ["basin", "rustworks", "dryriver", "saltflats", "nightport"]:
               if "id==='" + item + "'" not in maps:
                   raise SystemExit("Missing map: " + item)
-          print("Required systems and five maps found.")
+
+          for item in ["MAP_INFO", "Twin survey pylons", "Overhead pipe gantry", "Stone bridge", "Survey stations", "Twin light towers"]:
+              if item not in maps:
+                  raise SystemExit("Missing map design metadata: " + item)
+          print("Required systems, five maps, map metadata and drone AI found.")
           PY
