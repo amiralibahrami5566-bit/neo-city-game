@@ -4,6 +4,9 @@ on:
     paths:
       - "index.html"
       - "maps.js"
+      - "vendor/**"
+      - "sw.js"
+      - "manifest.webmanifest"
       - "multiplayer/**"
       - ".github/workflows/check-game.yml"
   workflow_dispatch:
@@ -32,6 +35,7 @@ jobs:
           cp maps.js /tmp/maps.mjs
           node --check /tmp/maps.mjs
           node --check multiplayer/server.js
+          node --check sw.js
           cp multiplayer/lan.js /tmp/lan.mjs
           node --check /tmp/lan.mjs
       - name: Install multiplayer test dependency
@@ -50,11 +54,17 @@ jobs:
               raise SystemExit("index.html is not the complete playable game")
           if "<script type=\"module\">" not in html or "</script>" not in html:
               raise SystemExit("Playable browser module is missing")
-          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "retreat", "map-description", "exportProfileBackup", "dust-yard-profile-backup.json", "profileFile", "createLanOffer", "acceptLanOffer", "sendLanState", "lanPanel", "HOTSPOT / LAN", "cloudSaveProfile", "cloudLoadProfile", "replace(/^wss:/,'https:')"]
+          required = ["createMap", "makeDrone", "makeVehicle", "rechargeEmitter", "makeRemoteAvatar", "sendLanSession", "acceptPeerSession", "navigator.serviceWorker.register", "ensureAudio", "SIGNAL_URL", "drawShop", "drawRecords", "scene.add(camera)", "finishSession(", "visibilitychange", "remoteTarget.x", "zones.forEach", "role:i%3===0", "retreat", "map-description", "exportProfileBackup", "dust-yard-profile-backup.json", "profileFile", "createLanOffer", "acceptLanOffer", "sendLanState", "lanPanel", "HOTSPOT / LAN", "cloudSaveProfile", "cloudLoadProfile", "replace(/^wss:/,'https:')"]
           missing = [item for item in required if item not in html]
           if missing:
               raise SystemExit("Missing game systems: " + ", ".join(missing))
           maps = Path("maps.js").read_text()
+          if "https://cdn.jsdelivr.net" in html or "https://dl.polyhaven.org" in maps:
+              raise SystemExit("Game still has a remote runtime dependency")
+          if not Path("vendor/three.module.js").exists() or Path("vendor/three.module.js").stat().st_size < 1000000:
+              raise SystemExit("Local Three.js bundle is missing or incomplete")
+          if not Path("sw.js").exists() or not Path("manifest.webmanifest").exists():
+              raise SystemExit("Offline app files are missing")
           for item in ["basin", "rustworks", "dryriver", "saltflats", "nightport"]:
               if item not in maps:
                   raise SystemExit("Missing map: " + item)
