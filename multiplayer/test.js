@@ -43,6 +43,9 @@ async function waitForHealth() {
     server = spawn(process.execPath, ["server.js"], { cwd: __dirname, env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
     const health = await waitForHealth();
     assert(health.ok === true, "Health endpoint did not report ok");
+    assert(health.profileStorage === false, "CI should not silently assume a production profile database exists");
+    const profileResponse = await fetch(BASE + "/api/profile", { headers: { "x-profile-key": "a".repeat(64) } });
+    assert(profileResponse.status === 503, "Profile API must clearly report when persistent storage is not configured");
 
     const host = await connect(); sockets.push(host);
     const createdPromise = nextMessage(host, "room_created");
@@ -62,7 +65,27 @@ async function waitForHealth() {
     const peerState = await peerStatePromise;
     assert(peerState.data.x === 12 && peerState.data.z === -7 && peerState.data.score === 42 && peerState.data.map === "nightport" && peerState.data.mode === "zone" && peerState.data.zoneCount === 2, "Expanded player/session state relay failed");
 
-    const lateGuest = await connect(); sockets.push(lateGuest); const lateJoinPromise = nextMessage(lateGuest, "peer_state"); lateGuest.send(JSON.stringify({ type: "join_room", code: created.code })); const lateJoinState = await lateJoinPromise; assert(lateJoinState.data.map === "nightport" && lateJoinState.data.zoneCount === 2, "Late join did not receive last known session state"); lateGuest.send(JSON.stringify({ type: "leave_room" })); await new Promise(resolve => setTimeout(resolve, 30));
+    const leftPromise = nextMessage(host, "peer_left");
+    guest.send(JSON.stringify({ type: "leave_room" }));
+    await leftPromise;
+
+    const lateGuest = await connect(); sockets.push(lateGuest);
+    const lateJoinedPromise = nextMessage(host, "peer_joined");
+    const lateStatePromise = nextMessage(lateGuest, "peer_state");
+    const lateRoomPromise = nextMessage(lateGuest, "room_joined");
+    lateGuest.send(JSON.stringify({ type: "join_room", code: created.code }));
+    await Promise.all([lateJoinedPromise, lateRoomPromise]);
+    const lateJoinState = await lateStatePromise;
+    assert(lateJoinState.data.map === "nightport" && lateJoinState.data.zoneCount === 2, "Late join did not receive last known session state");
+    const lateLeft = nextMessage(host, "peer_left");
+    lateGuest.send(JSON.stringify({ type: "leave_room" }));
+    await lateLeft;
+
+    const guest2 = await connect(); sockets.push(guest2);
+    const hostJoined2 = nextMessage(host, "peer_joined");
+    const guestJoined2 = nextMessage(guest2, "room_joined");
+    guest2.send(JSON.stringify({ type: "join_room", code: created.code }));
+    await Promise.all([hostJoined2, guestJoined2]);
 
     const third = await connect(); sockets.push(third);
     const fullPromise = nextMessage(third, "error");
@@ -70,9 +93,9 @@ async function waitForHealth() {
     const full = await fullPromise;
     assert(full.message === "Room is full", "Room capacity limit failed");
 
-    const leftPromise = nextMessage(host, "peer_left");
-    guest.send(JSON.stringify({ type: "leave_room" }));
-    await leftPromise;
+    const leftPromise2 = nextMessage(host, "peer_left");
+    guest2.send(JSON.stringify({ type: "leave_room" }));
+    await leftPromise2;
     host.send(JSON.stringify({ type: "leave_room" }));
     const finalHealth = await (await fetch(BASE + "/healthz")).json();
     assert(finalHealth.rooms === 0, "Empty room was not cleaned up");
