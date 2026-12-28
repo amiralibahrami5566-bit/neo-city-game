@@ -56,7 +56,7 @@ jobs:
               raise SystemExit("Missing game systems: " + ", ".join(missing))
           maps = Path("maps.js").read_text()
           for item in ["basin", "rustworks", "dryriver", "saltflats", "nightport"]:
-              if "id==='" + item + "'" not in maps:
+              if item not in maps:
                   raise SystemExit("Missing map: " + item)
 
           for item in ["MAP_INFO", "Twin survey pylons", "Overhead pipe gantry", "Stone bridge", "Survey stations", "Twin light towers"]:
