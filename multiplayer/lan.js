@@ -53,6 +53,9 @@ export async function acceptLanAnswer(answerText) {
   if (!peer) throw new Error("Create the LAN invitation first.");
   await peer.setRemoteDescription(JSON.parse(answerText));
 }
+export function sendLanEnd() {
+  if (lanRole === "host" && channel && channel.readyState === "open") channel.send(JSON.stringify({ type: "session", data: { ended: true } }));
+}
 export function sendLanSession(data) {
   if (lanRole === "host" && channel && channel.readyState === "open") channel.send(JSON.stringify({ type: "session", data }));
 }
