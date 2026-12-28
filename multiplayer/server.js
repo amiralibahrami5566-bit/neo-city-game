@@ -54,7 +54,7 @@ wss.on("connection",ws=>{ws.isAlive=true;ws.on("pong",()=>ws.isAlive=true);ws.on
  if(ws!==room.host)return send(ws,{type:"error",message:"Only the room host can start or configure the session"});
  const data=msg.data||{},maps=["basin","rustworks","dryriver","saltflats","nightport"],modes=["practice","timed","zone"];
  if(!maps.includes(data.map)||!modes.includes(data.mode))return send(ws,{type:"error",message:"Invalid session configuration"});
- room.session={map:data.map,mode:data.mode,startedAt:Date.now()};
+ room.session={map:data.map,mode:data.mode,startedAt:Date.now()};room.lastState=null;room.lastStateOwner=null;
  for(const peer of room.clients)if(peer!==ws)send(peer,{type:"match_start",data:room.session});
  return send(ws,{type:"match_started",data:room.session});
  }
