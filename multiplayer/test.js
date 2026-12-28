@@ -58,9 +58,11 @@ async function waitForHealth() {
     assert(hostJoined.type === "peer_joined" && guestJoined.code === created.code, "Room join handshake failed");
 
     const peerStatePromise = nextMessage(host, "peer_state");
-    guest.send(JSON.stringify({ type: "state", data: { x: 12, z: -7, yaw: 1.25, vehicle: true, score: 42 } }));
+    guest.send(JSON.stringify({ type: "state", data: { x: 12, z: -7, yaw: 1.25, vehicle: true, score: 42, map: "nightport", mode: "zone", time: 31, zoneCount: 2 } }));
     const peerState = await peerStatePromise;
-    assert(peerState.data.x === 12 && peerState.data.z === -7 && peerState.data.score === 42, "Player state relay failed");
+    assert(peerState.data.x === 12 && peerState.data.z === -7 && peerState.data.score === 42 && peerState.data.map === "nightport" && peerState.data.mode === "zone" && peerState.data.zoneCount === 2, "Expanded player/session state relay failed");
+
+    const lateGuest = await connect(); sockets.push(lateGuest); const lateJoinPromise = nextMessage(lateGuest, "peer_state"); lateGuest.send(JSON.stringify({ type: "join_room", code: created.code })); const lateJoinState = await lateJoinPromise; assert(lateJoinState.data.map === "nightport" && lateJoinState.data.zoneCount === 2, "Late join did not receive last known session state"); lateGuest.send(JSON.stringify({ type: "leave_room" })); await new Promise(resolve => setTimeout(resolve, 30));
 
     const third = await connect(); sockets.push(third);
     const fullPromise = nextMessage(third, "error");
