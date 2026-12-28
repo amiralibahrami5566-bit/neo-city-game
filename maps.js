@@ -93,7 +93,7 @@ function addContainerRibs(group,mats,x,z,w=8,h=6,d=12) {
 function addRotatingFan(group,mats,x,y,z,size=1) {
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.35,12),mats.steel);hub.rotation.x=Math.PI/2;hub.position.set(x,y,z);group.add(hub);
   const rotor=new THREE.Group();
-  for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(size*.2,size*1.25,.1),mats.rust);blade.position.y=size*.62;blade.rotation.z=i*Math.PI/2;rotor.add(blade);}
+  for(let i=0;i<4;i++){const a=i*Math.PI/2,blade=new THREE.Mesh(new THREE.BoxGeometry(size*.2,size*1.25,.1),mats.rust);blade.position.set(Math.sin(a)*size*.62,Math.cos(a)*size*.62,0);blade.rotation.z=-a;rotor.add(blade);}
   rotor.position.set(x,y,z-.22);group.add(rotor);
   if(!group.userData.rotors)group.userData.rotors=[];
   group.userData.rotors.push(rotor);
