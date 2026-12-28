@@ -1,0 +1,86 @@
+const { spawn } = require("node:child_process");
+const { WebSocket } = require("ws");
+const PORT = 18765;
+const BASE = `http://127.0.0.1:${PORT}`;
+const WS_URL = `ws://127.0.0.1:${PORT}/ws`;
+let server;
+function assert(condition, message) { if (!condition) throw new Error(message); }
+function connect() {
+  return new Promise((resolve, reject) => {
+    const ws = new WebSocket(WS_URL);
+    const timer = setTimeout(() => reject(new Error("WebSocket connection timeout")), 5000);
+    ws.once("open", () => { clearTimeout(timer); resolve(ws); });
+    ws.once("error", err => { clearTimeout(timer); reject(err); });
+  });
+}
+function nextMessage(ws, expected, timeout = 4000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { ws.off("message", onMessage); reject(new Error(`Timed out waiting for ${expected}`)); }, timeout);
+    function onMessage(raw) {
+      let msg;
+      try { msg = JSON.parse(raw.toString()); } catch { return; }
+      if (msg.type !== expected) return;
+      clearTimeout(timer);
+      ws.off("message", onMessage);
+      resolve(msg);
+    }
+    ws.on("message", onMessage);
+  });
+}
+async function waitForHealth() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const response = await fetch(BASE + "/healthz");
+      if (response.ok) return response.json();
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error("Health endpoint did not become ready");
+}
+(async () => {
+  const sockets = [];
+  try {
+    server = spawn(process.execPath, ["server.js"], { cwd: __dirname, env: { ...process.env, PORT: String(PORT) }, stdio: "ignore" });
+    const health = await waitForHealth();
+    assert(health.ok === true, "Health endpoint did not report ok");
+
+    const host = await connect(); sockets.push(host);
+    const createdPromise = nextMessage(host, "room_created");
+    host.send(JSON.stringify({ type: "create_room" }));
+    const created = await createdPromise;
+    assert(/^[A-HJ-NP-Z2-9]{6}$/.test(created.code), "Room code format is invalid");
+
+    const guest = await connect(); sockets.push(guest);
+    const hostJoinedPromise = nextMessage(host, "peer_joined");
+    const guestJoinedPromise = nextMessage(guest, "room_joined");
+    guest.send(JSON.stringify({ type: "join_room", code: created.code }));
+    const [hostJoined, guestJoined] = await Promise.all([hostJoinedPromise, guestJoinedPromise]);
+    assert(hostJoined.type === "peer_joined" && guestJoined.code === created.code, "Room join handshake failed");
+
+    const peerStatePromise = nextMessage(host, "peer_state");
+    guest.send(JSON.stringify({ type: "state", data: { x: 12, z: -7, yaw: 1.25, vehicle: true, score: 42 } }));
+    const peerState = await peerStatePromise;
+    assert(peerState.data.x === 12 && peerState.data.z === -7 && peerState.data.score === 42, "Player state relay failed");
+
+    const third = await connect(); sockets.push(third);
+    const fullPromise = nextMessage(third, "error");
+    third.send(JSON.stringify({ type: "join_room", code: created.code }));
+    const full = await fullPromise;
+    assert(full.message === "Room is full", "Room capacity limit failed");
+
+    const leftPromise = nextMessage(host, "peer_left");
+    guest.send(JSON.stringify({ type: "leave_room" }));
+    await leftPromise;
+    host.send(JSON.stringify({ type: "leave_room" }));
+    const finalHealth = await (await fetch(BASE + "/healthz")).json();
+    assert(finalHealth.rooms === 0, "Empty room was not cleaned up");
+
+    console.log("PASS: health endpoint, room creation, two-player join, state relay, room capacity, peer leave, and empty-room cleanup.");
+  } catch (error) {
+    console.error("FAIL:", error.message);
+    process.exitCode = 1;
+  } finally {
+    for (const ws of sockets) try { ws.close(); } catch {}
+    if (server) server.kill("SIGTERM");
+  }
+})();
