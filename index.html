@@ -34,11 +34,12 @@ function rand(a,b){return a+Math.random()*(b-a)}
 function burst(x,y,color,n=8){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-180,180),vy:rand(-220,80),life:rand(.2,.55),max:.55,color,size:rand(2,5)})}
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function line(x,y,x2,y2,c,a=1){ctx.globalAlpha=a;ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();ctx.globalAlpha=1}
-function drawCity(t){const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#080d27');sky.addColorStop(.55,'#24113b');sky.addColorStop(1,'#101a30');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-const scale=W/1280, horizon=H*.68;
-ctx.fillStyle='#ff4c9b';ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(W*.77,H*.25,Math.min(W,H)*.12,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-for(let layer=0;layer<3;layer++){let speed=[.12,.25,.42][layer],bw=[100,145,190][layer]*scale;for(let i=-2;i<Math.ceil(W/bw)+3;i++){let wx=i*bw-(cam*scale*speed)%(bw*5),bh=(90+((i*71+layer*31)%130+130)%130)*scale,y=horizon-bh;rect(wx,y,bw-5,bh,['#111a36','#10172e','#0b1329'][layer]);rect(wx+7,y+8,bw-20,3,'#263b62');for(let yy=y+18;yy<horizon-8;yy+=15*scale){for(let xx=wx+10;xx<wx+bw-12;xx+=13*scale){if(((Math.floor(xx/13)+Math.floor(yy/15)+i*7)%4)!==0)rect(xx,yy,4*scale,6*scale,((i+Math.floor(yy))%3===0)?'#ff438855':'#42e9ff55')}}if(layer===2){rect(wx+20,y+20,55*scale,12*scale,'#ff328c');rect(wx+24,y+23,47*scale,6*scale,'#ffe6f5')}}}
-rect(0,horizon,W,H-horizon,'#101827');for(let i=0;i<28;i++){let x=((i*173-cam*.8)%(W+180)+W+180)%(W+180)-80;line(x,horizon,x-90*scale,H,'#24354c',.65)}
+function drawCity(t){
+const vw=1280,vh=720,scale=1,horizon=vh*.68;
+const sky=ctx.createLinearGradient(0,0,0,vh);sky.addColorStop(0,'#080d27');sky.addColorStop(.55,'#24113b');sky.addColorStop(1,'#101a30');ctx.fillStyle=sky;ctx.fillRect(0,0,vw,vh);
+ctx.fillStyle='#ff4c9b';ctx.globalAlpha=.12;ctx.beginPath();ctx.arc(vw*.77,vh*.25,Math.min(vw,vh)*.12,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+for(let layer=0;layer<3;layer++){let speed=[.12,.25,.42][layer],bw=[100,145,190][layer]*scale;for(let i=-2;i<Math.ceil(vw/bw)+3;i++){let wx=i*bw-(cam*scale*speed)%(bw*5),bh=(90+((i*71+layer*31)%130+130)%130)*scale,y=horizon-bh;rect(wx,y,bw-5,bh,['#111a36','#10172e','#0b1329'][layer]);rect(wx+7,y+8,bw-20,3,'#263b62');for(let yy=y+18;yy<horizon-8;yy+=15*scale){for(let xx=wx+10;xx<wx+bw-12;xx+=13*scale){if(((Math.floor(xx/13)+Math.floor(yy/15)+i*7)%4)!==0)rect(xx,yy,4*scale,6*scale,((i+Math.floor(yy))%3===0)?'#ff438855':'#42e9ff55')}}if(layer===2){rect(wx+20,y+20,55*scale,12*scale,'#ff328c');rect(wx+24,y+23,47*scale,6*scale,'#ffe6f5')}}}
+rect(0,horizon,vw,vh-horizon,'#101827');for(let i=0;i<28;i++){let x=((i*173-cam*.8)%(vw+180)+vw+180)%(vw+180)-80;line(x,horizon,x-90*scale,vh,'#24354c',.65)}
 }
 function drawWorld(t){const sx=W/1280,sy=H/720;ctx.save();ctx.scale(sx,sy);drawCity(t);
 ctx.save();ctx.translate(-cam,0);
