@@ -72,7 +72,7 @@ enemies.forEach(e=>{if(e.dead)return;e.fire-=dt;if(e.type!=='drone'){if(Math.abs
 enemyShots.forEach(s=>{s.x+=s.vx*dt;s.life-=dt;if(s.x<player.x+player.w&&s.x+12>player.x&&s.y<player.y+player.h&&s.y+5>player.y){s.life=0;damage(9)}});for(let i=enemyShots.length-1;i>=0;i--)if(enemyShots[i].life<=0)enemyShots.splice(i,1);
 for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];if(Math.abs(player.x-p.x)<35&&Math.abs(player.y-p.y)<55){player.hp=Math.min(100,player.hp+18);player.score+=50;pickups.splice(i,1);beep(780,.1,'sine');updateHud()}}
 particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.life-=dt});for(let i=particles.length-1;i>=0;i--)if(particles[i].life<=0)particles.splice(i,1);
-cam=Math.max(0,Math.min(worldW-W*1280/Math.max(1,W),player.x- W/1280*480));updateHud();}
+cam=Math.max(0,Math.min(worldW-W*1280/Math.max(1,W),player.x-480));updateHud();}
 function finish(win){playing=false;gameOver=true;$('title').innerHTML=win?'EXTRACTION<br>COMPLETE':'SIGNAL<br>LOST';$('desc').textContent=win?'You escaped the district. Score: '+player.score+'. The city will remember this run.':'The patrols overwhelmed you. Score: '+player.score+'. Reboot and try another route.';$('start').textContent='RUN AGAIN';$('overlay').style.display='grid';beep(win?700:90,.35,win?'triangle':'sawtooth')}
 function render(t){ctx.fillStyle='#050713';ctx.fillRect(0,0,W,H);drawWorld(t);if(playing&&!paused){$('message').textContent=player.x<500?'MOVE RIGHT · CLEAR THE PATROLS':player.x>worldW-900?'EXTRACTION BEACON IN RANGE':''}requestAnimationFrame(render)}
 function begin(){reset();playing=true;paused=false;$('overlay').style.display='none';$('pause').style.display='block';$('message').textContent='';last=performance.now()}
